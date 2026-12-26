@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict");
+const {analyze}=require("./advanced.js");
+const fixture=require("./examples/scenario.json");
+const result=analyze(fixture);
+assert.equal(result.totalSlots,2);
+assert.equal(result.available,0);
+assert.equal(result.conflicts.length,0);
+assert.doesNotThrow(()=>JSON.stringify(result));
+assert.deepEqual(analyze(fixture),result);
+console.log("Advanced workflow tests passed");
