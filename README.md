@@ -8,20 +8,24 @@ An appointment list is easier to use when occupied slots and contiguous free tim
 
 The reservation store prevents duplicate times in the browser's data. The availability report builds a sequence of slots for a selected day. The interval module counts occupied slots and finds the longest consecutive free run, using minutes from midnight.
 
+### Contiguous slot availability
+
+The interval planner represents times as minutes from midnight and scans the selected fixed-size slot grid.
+
 ```mermaid
 flowchart TD
-    A["Reservations and date interval"]
-    B["Check reserved fixed slots"]
-    C["Calculate contiguous free time"]
-    D["Appointment availability report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["Inspect or export JSON"]
+    A["Selected day, start/end and duration step"] --> B["Validate interval and parse reservations"]
+    B --> C["Build occupied minute set for selected date"]
+    C --> D{"Next slot before end?"}
+    D -->|No| K["Return occupied slots, available slots and longest free run"]
+    D -->|Yes| E{"Slot start reserved?"}
+    E -->|Yes| F["Increment occupied and reset free run"]
+    E -->|No| G["Add free slot"]
+    G --> H["Extend free run and update maximum"]
+    F --> I["Advance by slot step"]
+    H --> I
+    I --> D
 ```
-
-The two branches use the same input. `interval_planner.js` contributes its own findings to the report assembled by `availability_report.js`, so the results can be inspected side by side.
 
 ## Getting started
 
