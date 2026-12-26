@@ -1,68 +1,34 @@
 # Appointment Reservation
 
-[![Tests](https://github.com/Ykpern/appointment-reservation/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/appointment-reservation/actions/workflows/tests.yml)
-
 An appointment list is easier to use when occupied slots and contiguous free time are visible. This local application demonstrates fixed-slot scheduling and basic conflict checks.
 
-## How it works
+[![Tests](https://github.com/Ykpern/appointment-reservation/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/appointment-reservation/actions/workflows/tests.yml)
 
-The reservation store prevents duplicate times in the browser's data. The availability report builds a sequence of slots for a selected day. The interval module counts occupied slots and finds the longest consecutive free run, using minutes from midnight.
+## Run the application
 
-### Contiguous slot availability
-
-The interval planner represents times as minutes from midnight and scans the selected fixed-size slot grid.
-
-```mermaid
-flowchart TD
-    A["Selected day, start/end and duration step"] --> B["Validate interval and parse reservations"]
-    B --> C["Build occupied minute set for selected date"]
-    C --> D{"Next slot before end?"}
-    D -->|No| K["Return occupied slots, available slots and longest free run"]
-    D -->|Yes| E{"Slot start reserved?"}
-    E -->|Yes| F["Increment occupied and reset free run"]
-    E -->|No| G["Add free slot"]
-    G --> H["Extend free run and update maximum"]
-    F --> I["Advance by slot step"]
-    H --> I
-    I --> D
-```
-
-## Getting started
-
-**Requirements:** Node.js 22 and a modern browser. The repository has no third-party package installation step.
+**Runtime:** Node.js 22 and a modern browser; no npm installation required.
 
 ```sh
 git clone https://github.com/Ykpern/appointment-reservation.git
 cd appointment-reservation
-```
-
-Start the local preview server:
-
-```sh
 node preview_server.js 8000
 ```
 
-Visit <http://127.0.0.1:8000>. Use the application controls or sample data as appropriate, select **Generate report** in the reporting panel and export the report as JSON. Generate a second report to inspect field-level changes.
-
-The reporting function can also run directly against the fixture without a browser:
+Open <http://127.0.0.1:8000>, use the application controls and select **Generate report** in the reporting panel. For a direct terminal run of the sample:
 
 ```sh
 node -e "const {analyze}=require('./availability_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
 ```
 
-## Input and sample results
+## The morning is fully booked
 
-`items` contains date, time and name; `date`, `start`, `end` and `step` configure the selected day and slot grid.
+The fixture reserves 09:00 and 09:30 within a one-hour window of 30-minute slots. No slots remain available and the independent interval analysis finds zero consecutive free minutes.
 
-| Field | Shape in the fixture |
-| --- | --- |
-| `items` | array (2 items; object) |
-| `date` | string |
-| `start` | integer |
-| `end` | integer |
-| `step` | integer |
+- Number of generated slots: `2` (`totalSlots`)
+- Main available slot count: `0` (`available`)
+- Longest contiguous free interval: `0` (`engineeringAnalysis.longestFreeMinutes`)
 
-The shipped input in `examples/scenario.json` is reproduced below.
+Input from [`examples/scenario.json`](examples/scenario.json):
 
 ```json
 {
@@ -85,52 +51,54 @@ The shipped input in `examples/scenario.json` is reproduced below.
 }
 ```
 
-### What to look for in the report
+`items` contains date, time and name; `date`, `start`, `end` and `step` configure the selected day and slot grid.
 
-The values below come from an actual local run of the shipped fixture. Arrays and long objects are summarized where necessary; the full command output contains every field. Timings, random IDs or platform-dependent measurements can vary.
-
-| Result field | Meaning | Sample result |
-| --- | --- | --- |
-| `totalSlots` | Number of generated slots | `2` |
-| `available` | Main available slot count | `0` |
-| `engineeringAnalysis.longestFreeMinutes` | Longest contiguous free interval | `0` |
-
-The `engineeringAnalysis` section comes from `interval_planner.js`. It uses the assumptions described in the implementation notes above.
-
-### Experiment
+## Try it yourself
 
 Reserve one slot, leave two free and reserve another, then generate a report for that date.
 
-## Repository map
+## Count free slots and continuous time separately
 
-| File or directory | Responsibility |
-| --- | --- |
-| [`reservation_store.js`](reservation_store.js) | Check reserved fixed slots. |
-| [`availability_report.js`](availability_report.js) | Parse the current scenario and assemble the primary and independent reports. |
-| [`interval_planner.js`](interval_planner.js) | Calculate contiguous free time. |
-| [`examples/scenario.json`](examples/scenario.json) | Reproducible input used by the report and tests. |
-| `index.html` / `style.css` | Browser interface and responsive styling. |
-| `report_history.js` | Bounded in-memory report snapshots and field-level diff. |
-| `preview_server.js` | Loopback preview with a static asset allowlist and health endpoint. |
-| `test_*` | Standalone core tests plus scenario, analysis and integration verification. |
-| `.github/workflows/tests.yml` | CI commands for the repository. |
+The reservation store prevents duplicate times in the browser's data. The availability report builds a sequence of slots for a selected day. The interval module counts occupied slots and finds the longest consecutive free run, using minutes from midnight.
 
-## Preview and report history
+Individual openings do not necessarily form a long appointment interval. The minute-based scan joins consecutive free slots and resets at a reservation; storage is local to the browser.
 
-The preview server binds to loopback and serves a fixed set of application files. `GET /api/health` provides a simple local health response. The application runs in the browser, where the reporter keeps a bounded history of up to ten snapshots in memory and computes added, removed or changed fields (including numeric deltas). The history is discarded on page reload.
+### Contiguous slot availability
 
-## Tests
+The interval planner represents times as minutes from midnight and scans the selected fixed-size slot grid.
 
-The scenario and `interval_planner.js` tests check sample-specific behavior, the merged report and preservation of the input. The report-controller test uses a minimal DOM adapter, while the preview-server test makes real loopback HTTP requests. Report-history tests verify snapshots and field differences.
-
-A regression check from [`test_interval_planner.js`](test_interval_planner.js) pins the following sample expectations (excerpt):
-
-```javascript
-assert.equal(result.occupied,2);
-assert.equal(result.longestFreeMinutes,0);
+```mermaid
+flowchart TD
+    A["Selected day, start/end and duration step"] --> B["Validate interval and parse reservations"]
+    B --> C["Build occupied minute set for selected date"]
+    C --> D{"Next slot before end?"}
+    D -->|No| K["Return occupied slots, available slots and longest free run"]
+    D -->|Yes| E{"Slot start reserved?"}
+    E -->|Yes| F["Increment occupied and reset free run"]
+    E -->|No| G["Add free slot"]
+    G --> H["Extend free run and update maximum"]
+    F --> I["Advance by slot step"]
+    H --> I
+    I --> D
 ```
 
-Run the same standalone test scripts configured in GitHub Actions:
+## Implementation entry points
+
+- [`reservation_store.js`](reservation_store.js) — Check reserved fixed slots. Code: `reserve`, `sortedReservations`, `initialize`, `render`.
+- [`availability_report.js`](availability_report.js) — Appointment availability report (scenario orchestration). Code: `baseAnalyze`, `analyze`, `readData`.
+- [`interval_planner.js`](interval_planner.js) — Calculate contiguous free time. Code: `minutes`, `inspect`.
+
+## Report snapshots
+
+Generate another report after editing a scenario. [`report_history.js`](report_history.js) compares changed, added and removed fields, including numeric deltas. Ten in-memory snapshots maximum; reload clears them. [`preview_server.js`](preview_server.js) serves [`index.html`](index.html), [`style.css`](style.css) and `GET /api/health`.
+
+## What this prototype does not provide
+
+No server-side locking, timezone conversion, payment or appointment confirmation is implemented. Use non-sensitive example names.
+
+## Automated checks
+
+Commands in [GitHub Actions](.github/workflows/tests.yml):
 
 ```sh
 node test_reservation_store.js
@@ -141,6 +109,9 @@ node test_preview_server.js
 node test_report_history.js
 ```
 
-## Scope and trade-offs
+[`test_interval_planner.js`](test_interval_planner.js) checks the sample invariants, including:
 
-No server-side locking, timezone conversion, payment or appointment confirmation is implemented. Use non-sensitive example names.
+```javascript
+assert.equal(result.occupied,2);
+assert.equal(result.longestFreeMinutes,0);
+```
