@@ -1,0 +1,1 @@
+const a=require('node:assert/strict');const {reserve}=require('./app');let r=reserve([],'A','2026-01-01','09:00');a.throws(()=>reserve(r,'B','2026-01-01','09:00'));a.equal(reserve(r,'B','2026-01-01','10:00').length,2);console.log('Reservation tests passed');
