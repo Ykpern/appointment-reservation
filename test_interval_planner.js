@@ -1,0 +1,11 @@
+const assert = require("node:assert/strict");
+const {inspect} = require("./interval_planner.js");
+const {analyze} = require("./availability_report.js");
+const data = require("./examples/scenario.json");
+const snapshot = JSON.stringify(data);
+const result = inspect(data);
+assert.equal(result.occupied,2); assert.equal(result.longestFreeMinutes,0);
+assert.deepEqual(analyze(data).engineeringAnalysis, result);
+assert.equal(JSON.stringify(data), snapshot);
+assert.doesNotThrow(() => JSON.stringify(result));
+console.log("Engineering analysis verified");
